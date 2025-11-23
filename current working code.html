@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Pesticide Delivery Dashboard</title>
+<!-- Chart.js for analytics -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    :root {
+      --bg-dark: #050505;
+      --bg-card: #111111;
+      --bg-card-alt: #181818;
+      --gold: #f1c40f;
+      --gold-soft: #f9e58a;
+      --text-main: #f5f5f5;
+      --text-muted: #b0b0b0;
+      --accent: #f39c12;
+      --border-subtle: #333;
+      --error: #e74c3c;
+      --success: #2ecc71;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #222 0, #000 45%, #000 100%);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* LOGIN SCREEN */
+    #loginContainer {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 18px;
+      background: radial-gradient(circle at top, #252525 0, #111111 40%, #050505 100%);
+      border: 1px solid var(--border-subtle);
+      padding: 20px 22px 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .login-title {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold-soft);
+      margin-bottom: 4px;
+    }
+
+    .login-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .login-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      background: radial-gradient(circle at 30% 0, #fdf5b1 0, #f1c40f 30%, #f39c12 65%, #8e5a0a 100%);
+      color: #000;
+      box-shadow: 0 0 14px rgba(241, 196, 15, 0.6);
+      margin-bottom: 8px;
+    }
+
+    .login-field {
+      margin-bottom: 10px;
+    }
+
+    .login-field label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .login-field input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #333;
+      background: #090909;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .login-field input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(241, 196, 15, 0.4);
+    }
+
+    .login-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .login-error {
+      color: var(--error);
+      font-size: 11px;
+      margin-top: 6px;
+      min-height: 14px;
+    }
+
+    .login-hint {
+      font-size: 10px;
+      color: #777;
+      margin-top: 6px;
+    }
+
+    /* DASHBOARD ROOT */
+    #dashboardContainer {
+      flex: 1;
+      display: none; /* shown after login */
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    header {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(90deg, #010101, #111111 40%, #010101 100%);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+      position: relative;
+      z-index: 2;
+    }
+
+    header .title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      font-size: 14px;
+      color: var(--gold-soft);
+    }
+
+    header .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header .title span.logo {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      background: radial-gradient(circle at 30% 0, #fdf5b1 0, #f1c40f 30%, #f39c12 65%, #8e5a0a 100%);
+      color: #000;
+      box-shadow: 0 0 14px rgba(241, 196, 15, 0.6);
+    }
+
+    header .title small {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: none;
+      letter-spacing: 0.04em;
+    }
+
+    header .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: #151515;
+      color: var(--text-main);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn span.icon {
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f1c40f, #f39c12);
+      color: #000;
+      border-color: #f1c40f;
+      box-shadow: 0 0 14px rgba(241, 196, 15, 0.45);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(241, 196, 15, 0.6);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border-color: #555;
+      color: var(--gold-soft);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(241, 196, 15, 0.4);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-soft);
+      background: rgba(241, 196, 15, 0.05);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* Left column: shop list */
+    .sidebar {
+      width: 260px;
+      max-width: 30%;
+      border-right: 1px solid var(--border-subtle);
+      background: radial-gradient(circle at top, #181818, #050505 60%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .sidebar-header strong {
+      color: var(--gold-soft);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .sidebar-search {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sidebar-search input {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #333;
+      background: #121212;
+      color: var(--text-main);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .sidebar-search input::placeholder {
+      color: #666;
+    }
+
+    .shop-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 6px 10px;
+    }
+
+    .shop-item {
+      margin: 4px 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: all 0.18s ease;
+      background: linear-gradient(135deg, #0c0c0c, #050505);
+    }
+
+    .shop-item:hover {
+      transform: translateY(-1px);
+      border-color: #444;
+      background: radial-gradient(circle at top left, #202020, #050505 45%);
+    }
+
+    .shop-item.selected {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(241, 196, 15, 0.4);
+      background: radial-gradient(circle at top left, #393000, #050505 60%);
+    }
+
+    .shop-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .shop-item-name {
+      font-weight: 500;
+      color: var(--gold-soft);
+    }
+
+    .shop-item-small {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .shop-item-balance {
+      font-size: 11px;
+    }
+
+    .shop-item-balance.positive {
+      color: var(--gold-soft);
+    }
+
+    .shop-item-balance.zero {
+      color: var(--success);
+    }
+
+    .shop-item-balance.negative {
+      color: var(--error);
+    }
+
+    /* Right column: detail + analytics */
+    .content {
+      flex: 1;
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel {
+      border-radius: 16px;
+      background: radial-gradient(circle at top, #202020 0, #101010 40%, #050505 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      padding: 14px 16px 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+
+    .panel-title span {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .shop-name-input {
+      width: 230px;
+      max-width: 60vw;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: #090909;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .shop-name-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(241, 196, 15, 0.4);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr;
+      gap: 12px;
+    }
+
+    .detail-section {
+      border-radius: 14px;
+      background: linear-gradient(135deg, #151515, #050505);
+      border: 1px solid #222;
+      padding: 10px 12px 12px;
+    }
+
+    .detail-section h3 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .detail-section h3 span.label {
+      color: var(--gold-soft);
+    }
+
+    .detail-section small.hint {
+      font-size: 10px;
+      color: #777;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 7px;
+    }
+
+    .table th,
+    .table td {
+      padding: 6px 5px;
+      border-bottom: 1px solid #1c1c1c;
+      text-align: right;
+    }
+
+    .table th {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .table th:first-child,
+    .table td:first-child {
+      text-align: left;
+    }
+
+    .table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table input {
+      width: 80px;
+      padding: 4px 6px;
+      border-radius: 999px;
+      border: 1px solid #333;
+      background: #0c0c0c;
+      color: var(--text-main);
+      font-size: 12px;
+      text-align: right;
+      outline: none;
+    }
+
+    .table input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 6px rgba(241, 196, 15, 0.5);
+    }
+
+    .metrics {
+      margin-top: 5px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .metric-pill {
+      border-radius: 999px;
+      border: 1px solid #333;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: radial-gradient(circle at top, #282828, #040404 55%);
+    }
+
+    .metric-label {
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+    }
+
+    .metric-value {
+      font-weight: 600;
+      color: var(--gold-soft);
+      font-size: 11px;
+    }
+
+    .metric-value.negative {
+      color: var(--error);
+    }
+
+    .metric-value.zero {
+      color: var(--success);
+    }
+
+    .amount-inputs {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .amount-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .amount-row label {
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+    }
+
+    .amount-row input {
+      width: 120px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid #333;
+      background: #0c0c0c;
+      color: var(--text-main);
+      font-size: 12px;
+      text-align: right;
+      outline: none;
+    }
+
+    .amount-row input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 6px rgba(241, 196, 15, 0.5);
+    }
+
+    .amount-row span {
+      font-weight: 600;
+    }
+
+    .amount-row span.negative {
+      color: var(--error);
+    }
+
+    .amount-row span.zero {
+      color: var(--success);
+    }
+
+    .footer-actions {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .footer-actions .btn {
+      font-size: 11px;
+      padding: 6px 12px;
+    }
+
+    .summary-strip {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .summary-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #0b0b0b;
+      border: 1px solid #222;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .summary-pill strong {
+      color: var(--gold-soft);
+    }
+
+    /* Analytics modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      background: radial-gradient(circle at top, #252525 0, #111111 40%, #050505 100%);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+      width: min(960px, 94vw);
+      max-height: 90vh;
+      padding: 16px 18px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold-soft);
+    }
+
+    .modal-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-close {
+      border-radius: 999px;
+      border: 1px solid #444;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: #121212;
+      color: #ccc;
+      font-size: 14px;
+      transition: all 0.18s ease;
+    }
+
+    .modal-close:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+    }
+
+    .modal-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .modal-section {
+      border-radius: 14px;
+      background: linear-gradient(135deg, #151515, #050505);
+      border: 1px solid #222;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .modal-section h3 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chart-wrapper {
+      flex: 1;
+      position: relative;
+      min-height: 180px;
+    }
+
+    .chart-wrapper canvas {
+      position: absolute;
+      inset: 0;
+    }
+
+    .modal-metrics {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .modal-metric-pill {
+      border-radius: 999px;
+      border: 1px solid #333;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: radial-gradient(circle at top, #282828, #040404 55%);
+    }
+
+    .modal-metric-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .modal-metric-value {
+      font-weight: 600;
+      color: var(--gold-soft);
+      font-size: 11px;
+    }
+
+    /* Analytics toggles and dues */
+    .chart-toggle {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .toggle-btn {
+      border-radius: 999px;
+      border: 1px solid #444;
+      background: #151515;
+      color: #ccc;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 7px;
+      cursor: pointer;
+    }
+
+    .toggle-btn.active {
+      border-color: var(--gold);
+      background: #332700;
+      color: var(--gold-soft);
+      box-shadow: 0 0 6px rgba(241, 196, 15, 0.4);
+    }
+
+    #barChartHint {
+      font-size: 10px;
+      color: #777;
+      margin-bottom: 4px;
+    }
+
+    .dues-section {
+      margin-top: 8px;
+      border-top: 1px solid #222;
+      padding-top: 6px;
+      font-size: 11px;
+    }
+
+    .dues-header {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .dues-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .dues-table th,
+    .dues-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid #1c1c1c;
+      text-align: left;
+    }
+
+    .dues-table th {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .dues-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .dues-amount {
+      text-align: right;
+      font-weight: 600;
+      color: var(--gold-soft);
+    }
+
+    .dues-empty {
+      font-size: 10px;
+      color: #777;
+      padding: 4px 0;
+    }
+
+    @media (max-width: 900px) {
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      main {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+<!-- LOGIN SCREEN -->
+<div id="loginContainer">
+<div class="login-card">
+<div class="login-logo">M</div>
+<div class="login-title">MPREDDY Dashboard</div>
+<div class="login-subtitle">
+        Sign in to manage shop deliveries, dues and analytics.
+      </div>
+<form id="loginForm">
+<div class="login-field">
+<label for="loginUser">Username</label>
+<input autocomplete="username" id="loginUser" type="text"/>
+</div>
+<div class="login-field">
+<label for="loginPass">Password</label>
+<input autocomplete="current-password" id="loginPass" type="password"/>
+</div>
+<div class="login-footer">
+<div class="badge">Black &amp; Gold Secured</div>
+<button class="btn btn-primary" type="submit">
+<span class="icon">🔑</span> Login
+          </button>
+</div>
+<div class="login-error" id="loginError"></div>
+<div class="login-hint">
+          Default credentials: <strong>admin / admin123</strong><br/>
+          (Front-end only login, for basic access control — not for sensitive data.)
+        </div>
+</form>
+</div>
+</div>
+<!-- DASHBOARD APP -->
+<div id="dashboardContainer">
+<header>
+<div class="title">
+<div class="title-row">
+<span class="logo">P</span>
+          MPREDDY AGRO ENTERPRISES
+        </div>
+<small>101 Shops • 4 Pack Sizes • Live Balances &amp; Analytics</small>
+</div>
+<div class="actions"><button class="btn btn-outline" id="langToggleBtn">TE</button>
+<span class="badge">Black &amp; Gold Theme</span>
+<button class="btn btn-primary" id="analyticsBtn">
+<span class="icon">📊</span> Analytics
+        </button>
+<button class="btn btn-outline" id="addShopBtn">
+<span class="icon">➕</span> Add Shop
+        </button>
+<button class="btn btn-outline" id="logoutBtn">
+<span class="icon">🚪</span> Logout
+        </button>
+</div>
+</header>
+<main>
+<!-- Sidebar: shop list -->
+<aside class="sidebar">
+<div class="sidebar-header">
+<div><strong>Shops</strong> <span id="shopCountLabel">(0)</span></div>
+<span>Delivery</span>
+</div>
+<div class="sidebar-search">
+<input id="shopSearch" placeholder="Search shops..." type="text"/>
+</div>
+<div class="shop-list" id="shopList"></div>
+</aside>
+<!-- Content: details + summary -->
+<section class="content">
+<div class="panel">
+<div class="panel-header">
+<div>
+<div class="panel-title">
+                Shop Details
+                <span id="shopIdLabel"></span>
+</div>
+<div class="panel-subtitle">
+                Click a shop on the left, then edit quantities, returns and payments.
+              </div>
+</div>
+<div>
+<input class="shop-name-input" id="shopNameInput" placeholder="Shop name..." type="text"/>
+</div>
+</div>
+<div class="detail-grid">
+<!-- Stock details -->
+<div class="detail-section">
+<h3>
+<span class="label">Stock Movements</span>
+<small class="hint">Per packing (100g, 200g, 500g, 1kg)</small>
+</h3><div style="margin-bottom:8px;color:#f5f5f5;font-size:13px;"><label style="margin-right:6px;">Delivered / Returned Date:</label><input id="deliveredDate" style="padding:4px;border-radius:6px;border:1px solid #333;background:#0c0c0c;color:#fff;" type="date"/></div>
+<table class="table">
+<thead>
+<tr>
+<th>Packing</th>
+<th>Delivered (qty)</th>
+<th>Returns (qty)</th>
+<th>Unit Price</th>
+<th>Net Qty</th>
+</tr>
+</thead>
+<tbody id="stockTableBody">
+<!-- Populated via JS -->
+</tbody>
+</table>
+<div class="metrics">
+<div class="metric-pill">
+<div class="metric-label">Delivered Value</div>
+<div class="metric-value" id="deliveredValueLabel">₹0</div>
+</div>
+<div class="metric-pill">
+<div class="metric-label">Return Value</div>
+<div class="metric-value" id="returnValueLabel">₹0</div>
+</div>
+<div class="metric-pill">
+<div class="metric-label">Net Revenue</div>
+<div class="metric-value" id="netPayableLabel">₹0</div>
+</div>
+<div class="metric-pill">
+<div class="metric-label">Net Quantity</div>
+<div class="metric-value" id="netQuantityLabel">0</div>
+</div>
+</div>
+</div>
+<!-- Money details -->
+<div class="detail-section">
+<h3>
+<span class="label">Payment &amp; Balance</span>
+<small class="hint">Amounts in ₹</small>
+</h3><div style="margin-bottom:8px;color:#f5f5f5;font-size:13px;"><label style="margin-right:6px;">Payment Entry Date:</label><input id="paymentDate" style="padding:4px;border-radius:6px;border:1px solid #333;background:#0c0c0c;color:#fff;" type="date"/></div>
+<div class="amount-inputs">
+<div class="amount-row">
+<label for="amountPaidInput">Amount Paid</label>
+<input id="amountPaidInput" min="0" step="1" type="number" value="0"/>
+</div>
+<div class="amount-row">
+<label>Total Delivered Value</label>
+<span id="totalDeliveredValueText">₹0</span>
+</div>
+<div class="amount-row">
+<label>Total Return Value</label>
+<span id="totalReturnValueText">₹0</span>
+</div>
+<div class="amount-row">
+<label>Net Revenue</label>
+<span id="netPayableText">₹0</span>
+</div>
+<div class="amount-row">
+<label>Balance (Due)</label>
+<span class="negative" id="balanceText">₹0</span>
+</div>
+</div>
+<div class="footer-actions">
+<div class="summary-strip" id="shopSummaryStrip">
+<!-- summary pills -->
+</div>
+<div>
+<button class="btn btn-outline" id="exportCsvBtn">
+<span class="icon">📥</span> Export CSV
+                  </button>
+</div>
+</div>
+</div>
+</div>
+<button class="btn btn-outline" id="historyToggleBtn">Show History ▼</button><div id="historyContainer" style="display:none;margin-top:10px;border:1px solid #333;padding:10px;border-radius:10px;color:#fff;font-size:13px;">No history yet.</div></div>
+<!-- Overall summary bottom panel -->
+<div class="panel">
+<div class="panel-header">
+<div>
+<div class="panel-title">Overview</div>
+<div class="panel-subtitle">
+                Live snapshot across all shops. Use the Analytics button for charts and top dues.
+              </div>
+</div>
+</div>
+<div class="summary-strip" id="globalSummaryStrip">
+<!-- populated via JS -->
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Analytics Modal -->
+<div class="modal-backdrop" id="analyticsModal">
+<div class="modal">
+<div class="modal-header">
+<div>
+<div class="modal-title">Analytics</div>
+<div class="modal-subtitle">
+            Overall stock delivered, value, dues and approximate profit-style summaries.
+          </div>
+</div>
+<button class="modal-close" id="closeAnalyticsBtn">✕</button>
+</div>
+<div class="modal-body">
+<div class="modal-section">
+<h3>
+<span>Bar Chart</span>
+<span class="chart-toggle">
+<button class="toggle-btn active" data-mode="pack">By Pack</button>
+<button class="toggle-btn" data-mode="month">Monthly Trend</button>
+</span>
+</h3>
+<div id="barChartHint">
+            Net quantity per pack size (delivered - returns, all shops)
+          </div>
+<div class="chart-wrapper">
+<canvas id="barChart"></canvas>
+</div>
+</div>
+<div class="modal-section">
+<h3>
+<span>Pie &amp; Dues</span>
+<span style="font-size: 10px; color: var(--text-muted);">
+              Value share &amp; top 10 shops by dues
+            </span>
+</h3>
+<div class="chart-wrapper" style="min-height: 160px;">
+<canvas id="pieChart"></canvas>
+</div>
+<div class="modal-metrics" id="analyticsMetricStrip">
+<!-- populated in JS -->
+</div>
+<div class="dues-section">
+<div class="dues-header">Top 10 Shops by Due</div>
+<div class="dues-empty" id="duesEmptyMessage" style="display:none;">
+              All shops are settled or in credit. 🎉
+            </div>
+<table class="dues-table">
+<thead>
+<tr>
+<th>#</th>
+<th>Shop</th>
+<th style="text-align:right;">Due (₹)</th>
+</tr>
+</thead>
+<tbody id="topDuesTableBody">
+<!-- rows via JS -->
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+    // --- CONFIG ---
+    const PACK_SIZES = ["100g", "200g", "500g", "1kg"];
+    const PACK_PRICES = {
+      "100g": 7500,
+      "200g": 15000,
+      "500g": 15000,
+      "1kg": 15000,
+    };
+
+    // SIMPLE FRONT-END LOGIN (change here if you want)
+    const LOGIN_USER = "admin";
+    const LOGIN_PASS = "admin123";
+    const AUTH_KEY = "pesticideDashboardLoggedIn";
+
+    // --- STATE ---
+    let shops = [];
+    let selectedShopId = null;
+
+    let barChartInstance = null;
+    let pieChartInstance = null;
+    let currentAnalytics = null;
+    let analyticsMode = "pack";
+
+    // --- UTILITIES ---
+    function formatCurrency(value) {
+      const n = Number(value) || 0;
+      return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+
+    function parseNumber(value) {
+      const n = Number(value);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function createInitialShops() {
+      const result = [];
+      for (let i = 1; i <= 101; i++) {
+        const delivered = {};
+        const returned = {};
+        PACK_SIZES.forEach((p) => {
+          delivered[p] = 0;
+          returned[p] = 0;
+        });
+        result.push({
+          id: i,
+          name: "Shop " + i,
+          delivered,
+          returned,
+          amountPaid: 0,
+          lastUpdated: null, // used for monthly trends (based on last edit)
+        });
+      }
+      return result;
+    }
+
+    function getShopById(id) {
+      return shops.find((s) => s.id === id);
+    }
+
+    // --- LOGIN HANDLING ---
+    function showDashboard() {
+      document.getElementById("loginContainer").style.display = "none";
+      document.getElementById("dashboardContainer").style.display = "flex";
+    }
+
+    function showLogin() {
+      document.getElementById("dashboardContainer").style.display = "none";
+      document.getElementById("loginContainer").style.display = "flex";
+    }
+
+    function initLogin() {
+      const loginForm = document.getElementById("loginForm");
+      const loginError = document.getElementById("loginError");
+      const userInput = document.getElementById("loginUser");
+      const passInput = document.getElementById("loginPass");
+
+      loginForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const user = userInput.value.trim();
+        const pass = passInput.value.trim();
+        if (user === LOGIN_USER && pass === LOGIN_PASS) {
+          localStorage.setItem(AUTH_KEY, "1");
+          loginError.textContent = "";
+          showDashboard();
+        } else {
+          loginError.textContent = "Invalid username or password.";
+        }
+      });
+
+      const logoutBtn = document.getElementById("logoutBtn");
+      logoutBtn.addEventListener("click", () => {
+        localStorage.removeItem(AUTH_KEY);
+        showLogin();
+      });
+
+      const loggedIn = localStorage.getItem(AUTH_KEY) === "1";
+      if (loggedIn) {
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    }
+
+    // --- RENDER: SHOP LIST ---
+    function renderShopList(filterText = "") {
+      const container = document.getElementById("shopList");
+      container.innerHTML = "";
+
+      const normalizedFilter = filterText.trim().toLowerCase();
+
+      const filtered = shops.filter((shop) =>
+        shop.name.toLowerCase().includes(normalizedFilter)
+      );
+
+      filtered.forEach((shop) => {
+        const item = document.createElement("div");
+        item.className = "shop-item" + (shop.id === selectedShopId ? " selected" : "");
+
+        const header = document.createElement("div");
+        header.className = "shop-item-header";
+
+        const name = document.createElement("div");
+        name.className = "shop-item-name";
+        name.textContent = shop.name;
+
+        const idBadge = document.createElement("div");
+        idBadge.className = "shop-item-small";
+        idBadge.textContent = "#" + shop.id;
+
+        header.appendChild(name);
+        header.appendChild(idBadge);
+
+        // Compute small metrics
+        const deliveredValue = computeDeliveredValue(shop);
+        const netBalance = computeBalance(shop);
+
+        const row2 = document.createElement("div");
+        row2.className = "shop-item-small";
+
+        const dvSpan = document.createElement("span");
+        dvSpan.textContent = "Delivered: " + formatCurrency(deliveredValue);
+
+        const balanceSpan = document.createElement("span");
+        balanceSpan.className = "shop-item-balance";
+        balanceSpan.textContent = " • Due: " + formatCurrency(netBalance);
+
+        if (netBalance > 0) {
+          balanceSpan.classList.add("positive");
+        } else if (netBalance === 0) {
+          balanceSpan.classList.add("zero");
+        } else {
+          balanceSpan.classList.add("negative");
+        }
+
+        row2.appendChild(dvSpan);
+        row2.appendChild(balanceSpan);
+
+        item.appendChild(header);
+        item.appendChild(row2);
+
+        item.addEventListener("click", () => {
+          selectedShopId = shop.id;
+          renderShopList(normalizedFilter);
+          renderShopDetails();
+        });
+
+        container.appendChild(item);
+      });
+
+      const countLabel = document.getElementById("shopCountLabel");
+      countLabel.textContent = "(" + shops.length + ")";
+    }
+
+    // --- RENDER: SHOP DETAILS ---
+    function renderShopDetails() {
+      if (selectedShopId == null && shops.length > 0) {
+        selectedShopId = shops[0].id;
+      }
+      const shop = getShopById(selectedShopId);
+      const idLabel = document.getElementById("shopIdLabel");
+      const nameInput = document.getElementById("shopNameInput");
+      const stockBody = document.getElementById("stockTableBody");
+      const amountPaidInput = document.getElementById("amountPaidInput");
+
+      if (!shop) {
+        idLabel.textContent = "";
+        nameInput.value = "";
+        stockBody.innerHTML = "";
+        amountPaidInput.value = "";
+        return;
+      }
+
+      idLabel.textContent = "• ID #" + shop.id;
+      nameInput.value = shop.name;
+      amountPaidInput.value = shop.amountPaid;
+
+      stockBody.innerHTML = "";
+      PACK_SIZES.forEach((pack) => {
+        const tr = document.createElement("tr");
+
+        const tdPack = document.createElement("td");
+        tdPack.textContent = pack;
+
+        const tdDelivered = document.createElement("td");
+        const inputDelivered = document.createElement("input");
+        inputDelivered.type = "number";
+        inputDelivered.min = "0";
+        inputDelivered.step = "1";
+        inputDelivered.value = shop.delivered[pack] ?? 0;
+        inputDelivered.dataset.pack = pack;
+        inputDelivered.dataset.role = "delivered";
+        tdDelivered.appendChild(inputDelivered);
+
+        const tdReturned = document.createElement("td");
+        const inputReturned = document.createElement("input");
+        inputReturned.type = "number";
+        inputReturned.min = "0";
+        inputReturned.step = "1";
+        inputReturned.value = shop.returned[pack] ?? 0;
+        inputReturned.dataset.pack = pack;
+        inputReturned.dataset.role = "returned";
+        tdReturned.appendChild(inputReturned);
+
+        const tdPrice = document.createElement("td");
+        tdPrice.textContent = formatCurrency(PACK_PRICES[pack]);
+
+        const tdNetQty = document.createElement("td");
+        const netQty = (shop.delivered[pack] || 0) - (shop.returned[pack] || 0);
+        tdNetQty.textContent = netQty;
+
+        tr.appendChild(tdPack);
+        tr.appendChild(tdDelivered);
+        tr.appendChild(tdReturned);
+        tr.appendChild(tdPrice);
+        tr.appendChild(tdNetQty);
+
+        stockBody.appendChild(tr);
+      });
+
+      bindDetailEvents();
+      updateShopCalculatedFields(shop);
+      updateGlobalSummary();
+    }
+
+    function bindDetailEvents() {
+      const shop = getShopById(selectedShopId);
+      if (!shop) return;
+
+      const nameInput = document.getElementById("shopNameInput");
+      nameInput.oninput = () => {
+        shop.name = nameInput.value || ("Shop " + shop.id);
+        renderShopList(document.getElementById("shopSearch").value);
+      };
+
+      const amountPaidInput = document.getElementById("amountPaidInput");
+      amountPaidInput.oninput = () => {
+        shop.amountPaid = parseNumber(amountPaidInput.value);
+        updateShopCalculatedFields(shop);
+        updateGlobalSummary();
+        renderShopList(document.getElementById("shopSearch").value);
+      };
+
+      const stockBody = document.getElementById("stockTableBody");
+      stockBody.querySelectorAll("input").forEach((input) => {
+        input.oninput = () => {
+          const pack = input.dataset.pack;
+          const role = input.dataset.role;
+          const value = parseNumber(input.value);
+          if (role === "delivered") {
+            shop.delivered[pack] = value;
+          } else if (role === "returned") {
+            shop.returned[pack] = value;
+          }
+          // Update net qty cell
+          const row = input.closest("tr");
+          const netCell = row.querySelector("td:last-child");
+          const netQty =
+            (shop.delivered[pack] || 0) - (shop.returned[pack] || 0);
+          netCell.textContent = netQty;
+
+          updateShopCalculatedFields(shop);
+          updateGlobalSummary();
+          renderShopList(document.getElementById("shopSearch").value);
+        };
+      });
+
+      const exportBtn = document.getElementById("exportCsvBtn");
+      exportBtn.onclick = () => {
+        exportShopToCsv(shop);
+      };
+    }
+
+    // --- CALCULATIONS ---
+    function computeDeliveredValue(shop) {
+      let total = 0;
+      PACK_SIZES.forEach((pack) => {
+        const qty = shop.delivered[pack] || 0;
+        total += qty * PACK_PRICES[pack];
+      });
+      return total;
+    }
+
+    function computeReturnValue(shop) {
+      let total = 0;
+      PACK_SIZES.forEach((pack) => {
+        const qty = shop.returned[pack] || 0;
+        total += qty * PACK_PRICES[pack];
+      });
+      return total;
+    }
+
+    function computeNetPayable(shop) {
+      return computeDeliveredValue(shop) - computeReturnValue(shop);
+    }
+
+    function computeNetQuantity(shop) {
+      let total = 0;
+      PACK_SIZES.forEach((pack) => {
+        total += (shop.delivered[pack] || 0) - (shop.returned[pack] || 0);
+      });
+      return total;
+    }
+
+    function computeBalance(shop) {
+      return computeNetPayable(shop) - (shop.amountPaid || 0);
+    }
+
+    // --- UPDATE DETAIL CALCULATED LABELS ---
+    function updateShopCalculatedFields(shop) {
+      const deliveredValue = computeDeliveredValue(shop);
+      const returnValue = computeReturnValue(shop);
+      const netPayable = computeNetPayable(shop);
+      const netQty = computeNetQuantity(shop);
+      const balance = computeBalance(shop);
+
+      // mark last updated for monthly trend
+      shop.lastUpdated = new Date().toISOString();
+
+      document.getElementById("deliveredValueLabel").textContent =
+        formatCurrency(deliveredValue);
+      document.getElementById("returnValueLabel").textContent =
+        formatCurrency(returnValue);
+      document.getElementById("netPayableLabel").textContent =
+        formatCurrency(netPayable);
+      document.getElementById("netQuantityLabel").textContent = netQty;
+
+      document.getElementById("totalDeliveredValueText").textContent =
+        formatCurrency(deliveredValue);
+      document.getElementById("totalReturnValueText").textContent =
+        formatCurrency(returnValue);
+      document.getElementById("netPayableText").textContent =
+        formatCurrency(netPayable);
+
+      const balanceText = document.getElementById("balanceText");
+      balanceText.textContent = formatCurrency(balance);
+      balanceText.classList.remove("negative", "zero");
+      if (balance <= 0) {
+        balanceText.classList.add("zero");
+      } else {
+        balanceText.classList.add("negative");
+      }
+
+      // Summary strip for shop
+      const summaryStrip = document.getElementById("shopSummaryStrip");
+      summaryStrip.innerHTML = "";
+
+      const pills = [
+        { label: "Net quantity", value: netQty + " units" },
+        { label: "Delivered value", value: formatCurrency(deliveredValue) },
+        { label: "Returns value", value: formatCurrency(returnValue) },
+        { label: "Paid", value: formatCurrency(shop.amountPaid || 0) },
+      ];
+
+      pills.forEach((p) => {
+        const pill = document.createElement("div");
+        pill.className = "summary-pill";
+        const label = document.createElement("span");
+        label.textContent = p.label;
+        const value = document.createElement("strong");
+        value.textContent = p.value;
+        pill.appendChild(label);
+        pill.appendChild(value);
+        summaryStrip.appendChild(pill);
+      });
+    }
+
+    // --- GLOBAL SUMMARY ---
+    function updateGlobalSummary() {
+      const strip = document.getElementById("globalSummaryStrip");
+      strip.innerHTML = "";
+
+      let totalDeliveredValue = 0;
+      let totalReturnValue = 0;
+      let totalNetPayable = 0;
+      let totalPaid = 0;
+      let totalBalance = 0;
+      let totalNetQty = 0;
+
+      shops.forEach((shop) => {
+        totalDeliveredValue += computeDeliveredValue(shop);
+        totalReturnValue += computeReturnValue(shop);
+        totalNetPayable += computeNetPayable(shop);
+        totalPaid += shop.amountPaid || 0;
+        totalBalance += computeBalance(shop);
+        totalNetQty += computeNetQuantity(shop);
+      });
+
+      const pills = [
+        {
+          label: "Total net quantity",
+          value: totalNetQty + " units",
+        },
+        {
+          label: "Total delivered value",
+          value: formatCurrency(totalDeliveredValue),
+        },
+        {
+          label: "Total returns value",
+          value: formatCurrency(totalReturnValue),
+        },
+        {
+          label: "Total net revenue",
+          value: formatCurrency(totalNetPayable),
+        },
+        {
+          label: "Total amount received",
+          value: formatCurrency(totalPaid),
+        },
+        {
+          label: "Total outstanding (dues)",
+          value: formatCurrency(totalBalance),
+        },
+      ];
+
+      pills.forEach((p) => {
+        const pill = document.createElement("div");
+        pill.className = "summary-pill";
+        const label = document.createElement("span");
+        label.textContent = p.label;
+        const value = document.createElement("strong");
+        value.textContent = p.value;
+        pill.appendChild(label);
+        pill.appendChild(value);
+        strip.appendChild(pill);
+      });
+    }
+
+    // --- CSV EXPORT ---
+    function exportShopToCsv(shop) {
+      const rows = [];
+      rows.push(["Shop ID", shop.id]);
+      rows.push(["Shop Name", shop.name]);
+      rows.push([]);
+      rows.push([
+        "Pack Size",
+        "Delivered Qty",
+        "Returned Qty",
+        "Unit Price",
+        "Delivered Value",
+        "Return Value",
+        "Net Qty",
+      ]);
+
+      PACK_SIZES.forEach((pack) => {
+        const d = shop.delivered[pack] || 0;
+        const r = shop.returned[pack] || 0;
+        const unitPrice = PACK_PRICES[pack];
+        const deliveredValue = d * unitPrice;
+        const returnValue = r * unitPrice;
+        const netQty = d - r;
+        rows.push([
+          pack,
+          d,
+          r,
+          unitPrice,
+          deliveredValue,
+          returnValue,
+          netQty,
+        ]);
+      });
+
+      rows.push([]);
+      const deliveredValue = computeDeliveredValue(shop);
+      const returnValue = computeReturnValue(shop);
+      const netPayable = computeNetPayable(shop);
+      const balance = computeBalance(shop);
+
+      rows.push(["Total Delivered Value", deliveredValue]);
+      rows.push(["Total Return Value", returnValue]);
+      rows.push(["Net Revenue", netPayable]);
+      rows.push(["Amount Paid", shop.amountPaid || 0]);
+      rows.push(["Balance (Due)", balance]);
+
+      const csvContent = rows
+        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      const safeName = shop.name.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+      link.download = `shop_${shop.id}_${safeName}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // --- ANALYTICS CORE ---
+    function computeAnalyticsData() {
+      const totalQtyByPack = {};
+      const totalValueByPack = {};
+      const monthlyNetQty = {};
+
+      PACK_SIZES.forEach((p) => {
+        totalQtyByPack[p] = 0;
+        totalValueByPack[p] = 0;
+      });
+
+      let totalNetPayable = 0;
+      let totalPaid = 0;
+      let totalBalance = 0;
+      let shopsInCredit = 0; // negative balance
+      const shopBalances = [];
+
+      shops.forEach((shop) => {
+        let shopNetQty = 0;
+
+        PACK_SIZES.forEach((p) => {
+          const deliveredQty = shop.delivered[p] || 0;
+          const returnedQty = shop.returned[p] || 0;
+          const net = deliveredQty - returnedQty;
+          const price = PACK_PRICES[p];
+
+          totalQtyByPack[p] += net;
+          totalValueByPack[p] += net * price;
+
+          shopNetQty += net;
+        });
+
+        const netPayable = computeNetPayable(shop);
+        const paid = shop.amountPaid || 0;
+        const balance = computeBalance(shop);
+
+        totalNetPayable += netPayable;
+        totalPaid += paid;
+        totalBalance += balance;
+        if (balance < 0) shopsInCredit++;
+        shopBalances.push({ id: shop.id, name: shop.name, balance });
+
+        if (shop.lastUpdated) {
+          const monthKey = shop.lastUpdated.slice(0, 7); // YYYY-MM
+          if (!monthlyNetQty[monthKey]) {
+            monthlyNetQty[monthKey] = 0;
+          }
+          monthlyNetQty[monthKey] += shopNetQty;
+        }
+      });
+
+      shopBalances.sort((a, b) => b.balance - a.balance);
+      const topDues = shopBalances.filter((s) => s.balance > 0).slice(0, 10);
+
+      let totalValue = 0;
+      Object.values(totalValueByPack).forEach((v) => {
+        totalValue += v;
+      });
+
+      return {
+        totalQtyByPack,
+        totalValueByPack,
+        totalValue,
+        monthlyNetQty,
+        topDues,
+        totalNetPayable,
+        totalPaid,
+        totalBalance,
+        shopsInCredit,
+      };
+    }
+
+    // switch bar chart mode
+    function setAnalyticsMode(mode) {
+      analyticsMode = mode;
+      if (!barChartInstance || !currentAnalytics) return;
+
+      const hint = document.getElementById("barChartHint");
+      if (mode === "pack") {
+        const labels = PACK_SIZES;
+        const qtyData = labels.map((p) => currentAnalytics.totalQtyByPack[p] || 0);
+        barChartInstance.data.labels = labels;
+        barChartInstance.data.datasets[0].data = qtyData;
+        barChartInstance.data.datasets[0].label = "Net Quantity (units) by pack";
+        hint.textContent =
+          "Net quantity per pack size (delivered - returns, all shops).";
+      } else {
+        const entries = Object.entries(currentAnalytics.monthlyNetQty);
+        entries.sort((a, b) => a[0].localeCompare(b[0])); // by YYYY-MM
+
+        const labels = entries.map(([key]) => key);
+        const qtyData = entries.map(([, value]) => value);
+
+        barChartInstance.data.labels = labels;
+        barChartInstance.data.datasets[0].data = qtyData;
+        barChartInstance.data.datasets[0].label = "Net Quantity (units) per month";
+
+        if (labels.length === 0) {
+          hint.textContent =
+            "No monthly data yet — edit some shops to generate a trend (based on last update month per shop).";
+        } else {
+          hint.textContent =
+            "Net quantity grouped by month (based on last updated month per shop).";
+        }
+      }
+
+      barChartInstance.update();
+    }
+
+    function renderAnalyticsCharts() {
+      currentAnalytics = computeAnalyticsData();
+      const {
+        totalQtyByPack,
+        totalValueByPack,
+        totalValue,
+        monthlyNetQty,
+        topDues,
+        totalNetPayable,
+        totalPaid,
+        totalBalance,
+        shopsInCredit,
+      } = currentAnalytics;
+
+      const barCtx = document.getElementById("barChart").getContext("2d");
+      const pieCtx = document.getElementById("pieChart").getContext("2d");
+
+      const packLabels = PACK_SIZES;
+      const qtyData = packLabels.map((p) => totalQtyByPack[p]);
+      const valueData = packLabels.map((p) => totalValueByPack[p]);
+
+      if (barChartInstance) {
+        barChartInstance.destroy();
+      }
+      if (pieChartInstance) {
+        pieChartInstance.destroy();
+      }
+
+      // Bar chart (starts in "pack" mode)
+      barChartInstance = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: packLabels,
+          datasets: [
+            {
+              label: "Net Quantity (units)",
+              data: qtyData,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: "#f5f5f5",
+              },
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#f5f5f5" },
+              grid: { color: "#333" },
+            },
+            y: {
+              ticks: { color: "#f5f5f5" },
+              grid: { color: "#333" },
+            },
+          },
+        },
+      });
+
+      // Pie chart for value share
+      pieChartInstance = new Chart(pieCtx, {
+        type: "pie",
+        data: {
+          labels: packLabels,
+          datasets: [
+            {
+              label: "Share by value",
+              data: valueData,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "#f5f5f5",
+              },
+            },
+          },
+        },
+      });
+
+      // Analytics metric strip (profit/loss style)
+      const metricStrip = document.getElementById("analyticsMetricStrip");
+      metricStrip.innerHTML = "";
+
+      const totalQtyOverall = packLabels.reduce(
+        (acc, p) => acc + (totalQtyByPack[p] || 0),
+        0
+      );
+
+      const metrics = [
+        { label: "Total net quantity", value: totalQtyOverall + " units" },
+        { label: "Total net revenue", value: formatCurrency(totalNetPayable) },
+        { label: "Total collected", value: formatCurrency(totalPaid) },
+        { label: "Total outstanding", value: formatCurrency(totalBalance) },
+        {
+          label: "Shops in credit",
+          value: shopsInCredit + " shop(s)",
+        },
+      ];
+
+      PACK_SIZES.forEach((p) => {
+        metrics.push({
+          label: p + " net qty",
+          value: (totalQtyByPack[p] || 0) + " units",
+        });
+      });
+
+      metrics.forEach((m) => {
+        const pill = document.createElement("div");
+        pill.className = "modal-metric-pill";
+        const label = document.createElement("div");
+        label.className = "modal-metric-label";
+        label.textContent = m.label;
+        const value = document.createElement("div");
+        value.className = "modal-metric-value";
+        value.textContent = m.value;
+        pill.appendChild(label);
+        pill.appendChild(value);
+        metricStrip.appendChild(pill);
+      });
+
+      // Top 10 dues table
+      const duesBody = document.getElementById("topDuesTableBody");
+      const duesEmpty = document.getElementById("duesEmptyMessage");
+      duesBody.innerHTML = "";
+
+      if (!topDues.length) {
+        duesEmpty.style.display = "block";
+      } else {
+        duesEmpty.style.display = "none";
+        topDues.forEach((entry, idx) => {
+          const tr = document.createElement("tr");
+          const tdRank = document.createElement("td");
+          const tdName = document.createElement("td");
+          const tdDue = document.createElement("td");
+
+          tdRank.textContent = idx + 1;
+          tdName.textContent = entry.name + " (#" + entry.id + ")";
+          tdDue.textContent = formatCurrency(entry.balance);
+          tdDue.className = "dues-amount";
+
+          tr.appendChild(tdRank);
+          tr.appendChild(tdName);
+          tr.appendChild(tdDue);
+          duesBody.appendChild(tr);
+        });
+      }
+
+      // reset bar chart mode & toggle buttons
+      analyticsMode = "pack";
+      const toggles = document.querySelectorAll(".toggle-btn");
+      toggles.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === "pack");
+        btn.onclick = () => {
+          toggles.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          setAnalyticsMode(btn.dataset.mode);
+        };
+      });
+      setAnalyticsMode("pack");
+    }
+
+    // --- ANALYTICS UI ---
+    function openAnalytics() {
+      const modal = document.getElementById("analyticsModal");
+      modal.classList.add("show");
+      renderAnalyticsCharts();
+    }
+
+    function closeAnalytics() {
+      const modal = document.getElementById("analyticsModal");
+      modal.classList.remove("show");
+    }
+
+    // --- INIT ---
+    function init() {
+      if(!shops || !shops.length){ shops = createInitialShops(); }
+      selectedShopId = shops[0]?.id ?? null;
+
+      // login
+      initLogin();
+
+      // analytics
+      document
+        .getElementById("analyticsBtn")
+        .addEventListener("click", openAnalytics);
+      document
+        .getElementById("closeAnalyticsBtn")
+        .addEventListener("click", closeAnalytics);
+      document
+        .getElementById("analyticsModal")
+        .addEventListener("click", (e) => {
+          if (e.target.id === "analyticsModal") {
+            closeAnalytics();
+          }
+        });
+
+      document.getElementById("addShopBtn").addEventListener("click", () => {
+        const newId = shops.length ? shops[shops.length - 1].id + 1 : 1;
+        const delivered = {};
+        const returned = {};
+        PACK_SIZES.forEach((p) => {
+          delivered[p] = 0;
+          returned[p] = 0;
+        });
+
+        const newShop = {
+          id: newId,
+          name: "Shop " + newId,
+          delivered,
+          returned,
+          amountPaid: 0,
+          lastUpdated: null,
+        };
+        shops.push(newShop);
+        selectedShopId = newId;
+        renderShopList(document.getElementById("shopSearch").value);
+        renderShopDetails();
+      });
+
+      document
+        .getElementById("shopSearch")
+        .addEventListener("input", (e) => {
+          renderShopList(e.target.value);
+        });
+
+      renderShopList();
+      renderShopDetails();
+      updateGlobalSummary();
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+<script>
+let currentLang="EN";
+const DICT_TE={
+ "Shops":"షాపులు","Delivery":"డెలివరీ","Shop Details":"షాప్ వివరాలు","Stock Movements":"స్టాక్ మూవ్‌మెంట్స్",
+ "Delivered (qty)":"డెలివరీ (qty)","Returns (qty)":"రిటర్న్స్ (qty)","Unit Price":"యూనిట్ ప్రైస్",
+ "Delivered Value":"డెలివరీ వాల్యూ","Return Value":"రిటర్న్ వాల్యూ","Net Revenue":"నెట్ రెవెన్యూ",
+ "Net Quantity":"నెట్ క్వాంటిటీ","Payment & Balance":"పేమెంట్ & బ్యాలెన్స్","Amount Paid":"పేమెంట్ చేసినది",
+ "Balance (Due)":"బ్యాలెన్స్ (డ్యూ)","Overview":"ఓవర్వ్యూ","Analytics":"అనలిటిక్స్","Add Shop":"షాప్ యాడ్ చేయండి",
+ "Logout":"లాగ్ అవుట్","Search shops...":"షాపులు సెర్చ్ చేయండి...","Export CSV":"CSV ఎగుమతి"
+};
+
+function translateAll(){
+ const textNodes=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;
+ while(node=textNodes.nextNode()){
+   let t=node.textContent.trim();
+   if(!t) continue;
+   if(currentLang==="TE" && DICT_TE[t]) node.textContent=node.textContent.replace(t,DICT_TE[t]);
+   if(currentLang==="EN"){
+     let en=Object.keys(DICT_TE).find(k=>DICT_TE[k]===t);
+     if(en) node.textContent=node.textContent.replace(t,en);
+   }
+ }
+ document.querySelectorAll("[placeholder]").forEach(el=>{
+   let p=el.placeholder;
+   if(currentLang==="TE" && DICT_TE[p]) el.placeholder=DICT_TE[p];
+   else if(currentLang==="EN"){
+     let en=Object.keys(DICT_TE).find(k=>DICT_TE[k]===p);
+     if(en) el.placeholder=en;
+   }
+ });
+}
+
+document.getElementById("langToggleBtn").onclick=function(){
+ currentLang = currentLang==="EN"?"TE":"EN";
+ this.innerText = currentLang==="EN"?"TE":"EN";
+ translateAll();
+};
+</script><script>
+if(!window.shops) {} // ensure shops exist
+
+function ensureHistory(){
+  shops.forEach(s=>{ if(!s.history) s.history=[]; });
+}
+ensureHistory();
+
+function addHistoryEntry(type, pack, delivered, returned, amount){
+  const shop=shops.find(s=>s.id===selectedShopId);
+  if(!shop) return;
+  const date = prompt("Enter date (YYYY-MM-DD):");
+  if(!date) return;
+  shop.history.push({date,type,pack,delivered,returned,amount});
+  renderHistory();
+}
+
+function renderHistory(){
+  const shop=shops.find(s=>s.id===selectedShopId);
+  const div=document.getElementById("historyContainer");
+  if(!shop || !shop.history.length){
+    div.innerHTML="No history yet.";
+    return;
+  }
+  const list=[...shop.history].sort((a,b)=>b.date.localeCompare(a.date));
+  div.innerHTML="";
+  list.forEach(e=>{
+    const block=document.createElement("div");
+    block.style.marginBottom="8px";
+    block.innerHTML = `<strong>📅 ${e.date}</strong><br>
+    <div style='margin-left:10px;'>
+      ${e.type==="payment" ? 
+        `💰 Payment: ₹${e.amount}` :
+        `${e.type==="delivered"?"📦 Delivered":"↩️ Returned"} ${e.pack} — D:${e.delivered||0} R:${e.returned||0}`
+      }
+    </div>`;
+    div.appendChild(block);
+  });
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("historyToggleBtn").onclick=()=>{
+    const box=document.getElementById("historyContainer");
+    if(box.style.display==="none"){ box.style.display="block"; historyToggleBtn.textContent="Hide History ▲"; }
+    else { box.style.display="none"; historyToggleBtn.textContent="Show History ▼"; }
+  };
+
+  // Patch delivered/returned
+  const origBind = bindDetailEvents;
+  bindDetailEvents = function(){
+    origBind();
+    document.querySelectorAll("#stockTableBody input").forEach(inp=>{
+      inp.addEventListener("change",()=>{
+        const pack=inp.dataset.pack;
+        const role=inp.dataset.role;
+        const val=parseInt(inp.value||0);
+        if(val>0){
+          if(role==="delivered") addHistoryEntry("delivered",pack,val,0,0);
+          if(role==="returned") addHistoryEntry("returned",pack,0,val,0);
+        }
+      });
+    });
+    const pay=document.getElementById("amountPaidInput");
+    pay.addEventListener("change",()=>{
+      const amt=parseInt(pay.value||0);
+      if(amt>0) addHistoryEntry("payment","-",0,0,amt);
+    });
+  };
+
+  // CSV export
+  window.exportShopHistoryToCsv = function(shop){
+    let rows=[["Date","Type","Pack","Delivered","Returned","Payment"]];
+    shop.history.forEach(e=>{
+      rows.push([e.date,e.type,e.pack,e.delivered||"",e.returned||"",e.amount||""]);
+    });
+    const csv=rows.map(r=>r.join(",")).join("\n");
+    const blob=new Blob([csv],{type:"text/csv"});
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(blob);
+    link.download=`shop_${shop.id}_history.csv`;
+    link.click();
+  };
+});
+</script><script>
+function getEntryDate(){
+  const d=document.getElementById("entryDate").value;
+  if(!d){ alert("Please select a date first."); return null; }
+  return d;
+}
+
+function addHistoryEntry(type, pack, delivered, returned, amount){
+  const date=getEntryDate();
+  if(!date) return;
+  const shop=shops.find(s=>s.id===selectedShopId);
+  shop.history.push({date,type,pack,delivered,returned,amount});
+  renderHistory();
+}
+</script><script>
+function getDeliveredDate(){
+  let d = document.getElementById("deliveredDate").value;
+  if(!d){ alert("Please select Delivered/Returned date."); return null; }
+  return d;
+}
+function getPaymentDate(){
+  let d = document.getElementById("paymentDate").value;
+  if(!d){ alert("Please select Payment date."); return null; }
+  return d;
+}
+
+function addHistoryEntry(type, pack, delivered, returned, amount){
+  let date = null;
+  if(type==="payment") date = getPaymentDate();
+  else date = getDeliveredDate();
+  if(!date) return;
+
+  const shop = shops.find(s=>s.id===selectedShopId);
+  shop.history.push({date,type,pack,delivered,returned,amount});
+  renderHistory();
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+
+  // Patch delivered/returned
+  const origBind = bindDetailEvents;
+  bindDetailEvents = function(){
+    origBind();
+    document.querySelectorAll("#stockTableBody input").forEach(inp=>{
+      inp.addEventListener("change",()=>{
+        const pack=inp.dataset.pack;
+        const role=inp.dataset.role;
+        const val=parseInt(inp.value||0);
+        if(val>0){
+          if(role==="delivered") addHistoryEntry("delivered",pack,val,0,0);
+          if(role==="returned") addHistoryEntry("returned",pack,0,val,0);
+        }
+      });
+    });
+
+    // Payment section
+    const pay=document.getElementById("amountPaidInput");
+    pay.addEventListener("change",()=>{
+      const amt=parseInt(pay.value||0);
+      if(amt>0) addHistoryEntry("payment","-",0,0,amt);
+    });
+  };
+
+});
+</script><script>
+// --- PERSISTENCE USING LOCALSTORAGE ---
+function saveData(){
+  localStorage.setItem("pesticideData", JSON.stringify(shops));
+}
+
+function loadData(){
+  const raw = localStorage.getItem("pesticideData");
+  if(raw){
+    try{
+      const data = JSON.parse(raw);
+      if(Array.isArray(data)){
+        shops = data;
+      }
+    }catch(e){}
+  }
+}
+
+// modify existing functions:
+const origAddHistory = (typeof addHistoryEntry!=="undefined"?addHistoryEntry:null);
+addHistoryEntry = function(type,pack,delivered,returned,amount){
+  if(origAddHistory) origAddHistory(type,pack,delivered,returned,amount);
+  saveData();
+};
+
+const origUpdateFields = (typeof updateShopCalculatedFields!=="undefined"?updateShopCalculatedFields:null);
+updateShopCalculatedFields = function(shop){
+  if(origUpdateFields) origUpdateFields(shop);
+  saveData();
+};
+
+// Load before UI renders
+loadData();
+
+// Save on unload
+window.addEventListener("beforeunload", saveData);
+</script></body>
+</html>
